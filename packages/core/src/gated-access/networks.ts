@@ -2,7 +2,7 @@ import type { MeshkitPptNetwork } from './types.js';
 
 export interface PptNetworkPreset {
   chainId: number;
-  /** PPT ERC-20 address; undefined until the network has a published token. */
+  /** PPT ERC-20 address for this network. */
   tokenAddress: `0x${string}` | undefined;
   rpcUrl: string;
 }
@@ -10,7 +10,7 @@ export interface PptNetworkPreset {
 /**
  * Canonical PPT network presets.
  * Arbitrum Sepolia ships with the live testnet PPT contract.
- * Arbitrum One token is filled when mainnet PPT is deployed (or overridden via config).
+ * Arbitrum One uses the mainnet address supplied for this deployment.
  */
 export const PPT_NETWORKS: Record<MeshkitPptNetwork, PptNetworkPreset> = {
   arbitrumSepolia: {
@@ -20,9 +20,9 @@ export const PPT_NETWORKS: Record<MeshkitPptNetwork, PptNetworkPreset> = {
   },
   arbitrumOne: {
     chainId: 42161,
-    tokenAddress: undefined,
+    tokenAddress: '0x6f0f27926136e23c5e964c60fa79222b8c858d0e',
     rpcUrl: 'https://arb1.arbitrum.io/rpc',
   },
 };
 
-export const DEFAULT_PPT_NETWORK: MeshkitPptNetwork = 'arbitrumSepolia';
+export const DEFAULT_PPT_NETWORK: MeshkitPptNetwork = 'arbitrumOne';

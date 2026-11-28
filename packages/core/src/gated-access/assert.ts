@@ -88,13 +88,48 @@ export async function assertGatedAccess(
     );
   }
 
+  // Recheck after the balance RPC call so a wallet network change during the
+  // preflight cannot silently redirect the payment to another chain.
+  try {
+    walletChainId = await wallet.getChainId();
+  } catch (cause) {
+    throw new GatedAccessError('Failed to recheck wallet chain id before transfer', {
+      code: 'WRONG_CHAIN',
+      feeAmount,
+      recipientAddress,
+      tokenAddress,
+      chainId,
+      operation,
+      cause,
+    });
+  }
+
+  if (walletChainId !== chainId) {
+    throw new GatedAccessError(
+      `Wallet changed to chain ${walletChainId} before transfer; gated access requires chain ${chainId}`,
+      {
+        code: 'WRONG_CHAIN',
+        feeAmount,
+        recipientAddress,
+        tokenAddress,
+        chainId,
+        operation,
+      },
+    );
+  }
+
   let txHash: `0x${string}`;
   try {
     txHash = await wallet.transferToken({
+      chainId,
       tokenAddress,
       to: recipientAddress,
       amount: feeAmount,
     });
+    if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+      throw new Error('Wallet adapter returned an invalid transaction hash');
+    }
+    await wallet.waitForTransaction(txHash, chainId);
   } catch (cause) {
     throw new GatedAccessError(
       `PPT transfer failed for ${operation}`,

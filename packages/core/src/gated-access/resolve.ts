@@ -19,9 +19,33 @@ export function resolveGatedAccess(
   const chainId = config.chainId ?? preset.chainId;
   const rpcUrl = config.rpcUrl ?? preset.rpcUrl;
 
+  const addressPattern = /^0x[0-9a-fA-F]{40}$/;
+  const validFees = [config.feeAmount, ...Object.values(config.fees ?? {})]
+    .every((amount) => typeof amount === 'bigint' && amount > 0n);
+  const invalidConfiguration =
+    !addressPattern.test(config.recipientAddress) ||
+    !addressPattern.test(config.wallet.address) ||
+    (tokenAddress !== undefined && !addressPattern.test(tokenAddress)) ||
+    !Number.isSafeInteger(chainId) ||
+    chainId <= 0 ||
+    !validFees;
+
+  if (invalidConfiguration) {
+    throw new GatedAccessError(
+      'Invalid gated access configuration: addresses must be EVM addresses, chainId must be positive, and all fees must be positive bigint values.',
+      {
+        code: 'CONFIG',
+        feeAmount: typeof config.feeAmount === 'bigint' ? config.feeAmount : 0n,
+        recipientAddress: config.recipientAddress,
+        tokenAddress: tokenAddress ?? '0x0000000000000000000000000000000000000000',
+        chainId,
+      },
+    );
+  }
+
   if (!tokenAddress) {
     throw new GatedAccessError(
-      `No PPT token address for network "${network}". Pass tokenAddress or use arbitrumSepolia.`,
+      `No PPT token address for network "${network}". Pass tokenAddress or select a supported network.`,
       {
         code: 'CONFIG',
         feeAmount: config.feeAmount,
