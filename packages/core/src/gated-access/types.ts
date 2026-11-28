@@ -26,10 +26,14 @@ export interface MeshkitGatedAccessWallet {
    * @returns transaction hash
    */
   transferToken(params: {
+    chainId: number;
     tokenAddress: `0x${string}`;
     to: `0x${string}`;
     amount: bigint;
   }): Promise<`0x${string}`>;
+
+  /** Wait for the transfer transaction to be mined and throw if it reverted. */
+  waitForTransaction(txHash: `0x${string}`, chainId: number): Promise<void>;
 }
 
 /**
@@ -46,10 +50,10 @@ export interface MeshkitGatedAccessConfig {
   /** Optional per-operation fee overrides. */
   fees?: Partial<Record<GatedAccessOperation, bigint>>;
 
-  /** Network preset. Defaults to `arbitrumSepolia`. */
+  /** Network preset. Defaults to `arbitrumOne` (Arbitrum mainnet). */
   network?: MeshkitPptNetwork;
 
-  /** Override preset PPT token address. Required for `arbitrumOne` until mainnet PPT is published. */
+  /** Override preset PPT token address. Only use a token contract you have independently verified. */
   tokenAddress?: `0x${string}`;
 
   /** Override preset JSON-RPC URL. */

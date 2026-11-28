@@ -292,15 +292,19 @@ describe('Meshkit operations', () => {
   });
 
   it('charges gatedAccess once even when upload fails over', async () => {
-    const transferToken = vi.fn(async () => '0xfee' as `0x${string}`);
+    const transferToken = vi.fn(async () =>
+      `0x${'f'.repeat(64)}` as `0x${string}`,
+    );
     const gatedAccess = {
       recipientAddress: '0x1111111111111111111111111111111111111111' as const,
       feeAmount: 10n ** 18n,
+      network: 'arbitrumSepolia' as const,
       wallet: {
         address: '0x2222222222222222222222222222222222222222' as const,
         getChainId: async () => 421614,
         getTokenBalance: async () => 10n ** 19n,
         transferToken,
+        waitForTransaction: async () => {},
       },
     };
 

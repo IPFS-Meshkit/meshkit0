@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.0.0 — 2026-11-28
+
+### Breaking changes
+
+- **Arbitrum One is now the default gated-access network.** Gated operations without an explicit `network` now use chain ID `42161` and the PPT address `0x6f0f27926136e23c5e964c60fa79222b8c858d0e`. Set `network: 'arbitrumSepolia'` explicitly to keep using testnet.
+- **Wallet adapters must confirm transfers.** `MeshkitGatedAccessWallet.transferToken` now receives `chainId`, and adapters must implement `waitForTransaction(txHash, chainId)`. It must resolve only after a successful receipt and reject on a revert. Gated IPFS operations wait for confirmation before proceeding.
+
+### Security
+
+- Validate recipient, wallet, and token addresses, positive chain IDs, and positive `bigint` fee amounts at runtime.
+- Recheck the wallet chain immediately before submitting a fee transfer, validate the transaction hash format, and wait for the transfer receipt before performing IPFS work.
+- Documented that wallet adapters should send an exact ERC-20 `transfer` and must not grant token allowances as part of gated access.
+
+### Documentation
+
+- Updated the gated-access guide for the Arbitrum One default, developer-defined base-unit fees, adapter confirmation requirements, and the explicit Sepolia testnet option.
+
 ## 1.2.1 — 2026-07-28
 
 ### Added

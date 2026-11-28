@@ -20,10 +20,11 @@ function createMockWallet(
 ): MeshkitGatedAccessWallet {
   return {
     address: USER,
-    getChainId: async () => 421614,
+    getChainId: async () => 42161,
     getTokenBalance: async () => FEE * 2n,
     transferToken: async () =>
       '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    waitForTransaction: async () => {},
     ...overrides,
   };
 }
@@ -40,14 +41,14 @@ function baseConfig(
 }
 
 describe('resolveGatedAccess', () => {
-  it('defaults to arbitrumSepolia PPT token', () => {
+  it('defaults to arbitrumOne PPT token', () => {
     const resolved = resolveGatedAccess(baseConfig());
-    expect(resolved.network).toBe('arbitrumSepolia');
-    expect(resolved.chainId).toBe(421614);
+    expect(resolved.network).toBe('arbitrumOne');
+    expect(resolved.chainId).toBe(42161);
     expect(resolved.tokenAddress).toBe(
-      PPT_NETWORKS.arbitrumSepolia.tokenAddress,
+      PPT_NETWORKS.arbitrumOne.tokenAddress,
     );
-    expect(resolved.rpcUrl).toBe(PPT_NETWORKS.arbitrumSepolia.rpcUrl);
+    expect(resolved.rpcUrl).toBe(PPT_NETWORKS.arbitrumOne.rpcUrl);
   });
 
   it('allows tokenAddress override on arbitrumOne', () => {
@@ -60,16 +61,11 @@ describe('resolveGatedAccess', () => {
     expect(resolved.tokenAddress).toBe(token);
   });
 
-  it('throws CONFIG when arbitrumOne has no token', () => {
-    expect(() =>
-      resolveGatedAccess(baseConfig({ network: 'arbitrumOne' })),
-    ).toThrow(GatedAccessError);
-
-    try {
-      resolveGatedAccess(baseConfig({ network: 'arbitrumOne' }));
-    } catch (err) {
-      expect(err).toMatchObject({ name: 'GatedAccessError', code: 'CONFIG' });
-    }
+  it('uses the shipped Arbitrum One token preset', () => {
+    const resolved = resolveGatedAccess(baseConfig({ network: 'arbitrumOne' }));
+    expect(resolved.tokenAddress).toBe(
+      '0x6f0f27926136e23c5e964c60fa79222b8c858d0e',
+    );
   });
 
   it('resolveFee uses per-op override when present', () => {
@@ -89,16 +85,19 @@ describe('assertGatedAccess', () => {
   });
 
   it('transfers fee before succeeding', async () => {
-    const transferToken = vi.fn(async () => '0xbbb' as `0x${string}`);
+    const transferToken = vi.fn(async () =>
+      `0x${'b'.repeat(64)}` as `0x${string}`,
+    );
     const result = await assertGatedAccess(
       baseConfig({ wallet: createMockWallet({ transferToken }) }),
       'upload',
     );
 
-    expect(result?.txHash).toBe('0xbbb');
+    expect(result?.txHash).toBe(`0x${'b'.repeat(64)}`);
     expect(result?.feeAmount).toBe(FEE);
     expect(transferToken).toHaveBeenCalledWith({
-      tokenAddress: PPT_NETWORKS.arbitrumSepolia.tokenAddress,
+      chainId: 42161,
+      tokenAddress: PPT_NETWORKS.arbitrumOne.tokenAddress,
       to: RECIPIENT,
       amount: FEE,
     });
@@ -137,7 +136,7 @@ describe('assertGatedAccess', () => {
     ).rejects.toMatchObject({
       name: 'GatedAccessError',
       code: 'WRONG_CHAIN',
-      chainId: 421614,
+      chainId: 42161,
     });
   });
 

@@ -311,18 +311,22 @@ describe('createMeshkitClient', () => {
 
   it('upload with gatedAccess transfers PPT before Kubo add', async () => {
     ipfs.add.mockResolvedValue({ cid: { toString: () => 'QmPaid' } });
-    const transferToken = vi.fn(async () => '0xfee' as `0x${string}`);
+    const transferToken = vi.fn(async () =>
+      `0x${'f'.repeat(64)}` as `0x${string}`,
+    );
 
     const client = createMeshkitClient({
       apiUrl: 'http://127.0.0.1:5001',
       gatedAccess: {
         recipientAddress: '0x1111111111111111111111111111111111111111',
         feeAmount: 10n ** 18n,
+        network: 'arbitrumSepolia',
         wallet: {
           address: '0x2222222222222222222222222222222222222222',
           getChainId: async () => 421614,
           getTokenBalance: async () => 10n ** 19n,
           transferToken,
+          waitForTransaction: async () => {},
         },
       },
     });
@@ -338,11 +342,13 @@ describe('createMeshkitClient', () => {
       gatedAccess: {
         recipientAddress: '0x1111111111111111111111111111111111111111',
         feeAmount: 10n ** 18n,
+        network: 'arbitrumSepolia',
         wallet: {
           address: '0x2222222222222222222222222222222222222222',
           getChainId: async () => 421614,
           getTokenBalance: async () => 0n,
           transferToken: async () => '0xdead' as `0x${string}`,
+          waitForTransaction: async () => {},
         },
       },
     });
