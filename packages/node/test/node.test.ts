@@ -97,6 +97,33 @@ describe('startIPFSNode', () => {
     expect(waitForKubo).toHaveBeenCalledWith('http://127.0.0.1:15099', 30_000);
   });
 
+  it('configures bootstrap peers when provided', async () => {
+    isKuboHealthy.mockResolvedValue(false);
+    waitForKubo.mockResolvedValue(undefined);
+    ensureRepoConfigured.mockResolvedValue(undefined);
+
+    const child = mockChildProcess();
+    mockManagedNodeSpawn(child);
+
+    const handle = await startIPFSNode({
+      repo: '/tmp/meshkit-offline-test',
+      port: 15_096,
+      gatewayPort: 18_096,
+      bootstrapPeers: [],
+    });
+
+    expect(handle.managed).toBe(true);
+    expect(ensureRepoConfigured).toHaveBeenCalledWith(
+      'ipfs',
+      '/tmp/meshkit-offline-test',
+      '127.0.0.1',
+      15_096,
+      18_096,
+      true,
+      [],
+    );
+  });
+
   it('stop() calls the Kubo shutdown API for managed nodes', async () => {
     isKuboHealthy.mockResolvedValue(false);
     waitForKubo.mockResolvedValue(undefined);
@@ -107,9 +134,13 @@ describe('startIPFSNode', () => {
 
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
-        ok: true,
-      })),
+      vi.fn(async () => {
+        queueMicrotask(() => {
+          child.exitCode = 0;
+          child.emit('exit', 0);
+        });
+        return { ok: true };
+      }),
     );
 
     const handle = await startIPFSNode({

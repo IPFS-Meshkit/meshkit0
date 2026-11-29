@@ -63,6 +63,7 @@ export async function ensureRepoConfigured(
   port: number,
   gatewayPort: number,
   init: boolean,
+  bootstrapPeers?: string[],
 ): Promise<void> {
   const exists = await repoExists(repo);
 
@@ -79,4 +80,12 @@ export async function ensureRepoConfigured(
   const gatewayAddress = formatApiAddress(host, gatewayPort);
   await runIpfsCommand(binary, repo, ['config', 'Addresses.API', apiAddress]);
   await runIpfsCommand(binary, repo, ['config', 'Addresses.Gateway', gatewayAddress]);
+  if (bootstrapPeers !== undefined) {
+    await runIpfsCommand(binary, repo, [
+      'config',
+      '--json',
+      'Bootstrap',
+      JSON.stringify(bootstrapPeers),
+    ]);
+  }
 }

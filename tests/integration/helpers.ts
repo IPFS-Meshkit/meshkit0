@@ -52,10 +52,17 @@ export async function waitForIpnsResolve(
   let lastPath = '';
 
   while (Date.now() < deadline) {
-    lastPath = await meshkit.resolveName(ipnsName, { nocache: true });
-    const resolvedCid = extractCidFromPath(lastPath);
-    if (resolvedCid === expectedCid) {
-      return;
+    try {
+      lastPath = await meshkit.resolveName(ipnsName, {
+        nocache: true,
+        dhtTimeout: '2s',
+      });
+      const resolvedCid = extractCidFromPath(lastPath);
+      if (resolvedCid === expectedCid) {
+        return;
+      }
+    } catch (error) {
+      lastPath = error instanceof Error ? error.message : String(error);
     }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }

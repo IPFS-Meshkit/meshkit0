@@ -19,6 +19,13 @@ export interface IpnsPublishOptions {
 
   /** Resolve `value` before publishing. Kubo default: true. */
   resolve?: boolean;
+
+  /**
+   * Store the record locally if the node cannot reach the network. Useful for
+   * local development and persistence checks; it does not guarantee DHT
+   * propagation.
+   */
+  allowOffline?: boolean;
 }
 
 export interface IpnsPublishResult {
@@ -35,6 +42,9 @@ export interface IpnsResolveOptions {
 
   /** Bypass local cache — useful after publish to verify propagation. */
   nocache?: boolean;
+
+  /** Maximum time Kubo spends collecting DHT results when resolving uncached. */
+  dhtTimeout?: IpnsDuration;
 }
 
 export interface IpnsKeyGenOptions {
