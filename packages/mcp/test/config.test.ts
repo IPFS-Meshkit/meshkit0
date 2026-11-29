@@ -140,6 +140,60 @@ describe('parseConfig', () => {
     });
   });
 
+  it('configures PPT gated access with the Arbitrum One default', () => {
+    expect(
+      parseConfig({
+        MESHKIT_PPT_PRIVATE_KEY: `0x${'1'.repeat(64)}`,
+        MESHKIT_PPT_RECIPIENT: '0x0000000000000000000000000000000000000001',
+        MESHKIT_PPT_FEE_AMOUNT: '1000000000000000000',
+      }).gatedAccess,
+    ).toEqual({
+      privateKey: `0x${'1'.repeat(64)}`,
+      recipientAddress: '0x0000000000000000000000000000000000000001',
+      feeAmount: 1_000_000_000_000_000_000n,
+      network: 'arbitrumOne',
+    });
+  });
+
+  it('supports the Sepolia preset and per-operation fee overrides', () => {
+    expect(
+      parseConfig({
+        MESHKIT_PPT_PRIVATE_KEY: `0x${'1'.repeat(64)}`,
+        MESHKIT_PPT_RECIPIENT: '0x0000000000000000000000000000000000000001',
+        MESHKIT_PPT_FEE_AMOUNT: '10',
+        MESHKIT_PPT_NETWORK: 'arbitrumSepolia',
+        MESHKIT_PPT_FEE_UPLOAD: '20',
+        MESHKIT_PPT_FEE_PIN: '5',
+        MESHKIT_PPT_RPC_URL: 'https://rpc.example.com',
+      }).gatedAccess,
+    ).toEqual({
+      privateKey: `0x${'1'.repeat(64)}`,
+      recipientAddress: '0x0000000000000000000000000000000000000001',
+      feeAmount: 10n,
+      network: 'arbitrumSepolia',
+      rpcUrl: 'https://rpc.example.com/',
+      fees: { upload: 20n, pin: 5n },
+    });
+  });
+
+  it('rejects partial PPT gated-access configuration', () => {
+    expect(() =>
+      parseConfig({ MESHKIT_PPT_RECIPIENT: '0x0000000000000000000000000000000000000001' }),
+    ).toThrow(/requires MESHKIT_PPT_PRIVATE_KEY/i);
+  });
+
+  it('rejects invalid PPT fee, key, network, and RPC settings', () => {
+    const base = {
+      MESHKIT_PPT_PRIVATE_KEY: `0x${'1'.repeat(64)}`,
+      MESHKIT_PPT_RECIPIENT: '0x0000000000000000000000000000000000000001',
+      MESHKIT_PPT_FEE_AMOUNT: '10',
+    };
+    expect(() => parseConfig({ ...base, MESHKIT_PPT_FEE_AMOUNT: '0' })).toThrow(/greater than zero/i);
+    expect(() => parseConfig({ ...base, MESHKIT_PPT_PRIVATE_KEY: 'secret' })).toThrow(/32-byte/i);
+    expect(() => parseConfig({ ...base, MESHKIT_PPT_NETWORK: 'ethereum' })).toThrow(/arbitrumOne/i);
+    expect(() => parseConfig({ ...base, MESHKIT_PPT_RPC_URL: 'file:///tmp/rpc' })).toThrow(/http or https/i);
+  });
+
   it('enables local Kubo when MESHKIT_LOCAL_NODE is true', () => {
     expect(parseConfig({ MESHKIT_LOCAL_NODE: 'true' })).toEqual({
       nodes: ['http://127.0.0.1:5001'],

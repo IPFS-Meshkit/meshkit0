@@ -5,7 +5,7 @@ MCP (Model Context Protocol) server for [IPFS Meshkit](https://github.com/IPFS-M
 ## Prerequisites
 
 - **Node.js 20+**
-- **`@ipfs-meshkit/meshkit` ≥ 1.2.1** (installed automatically as a dependency)
+- **`@ipfs-meshkit/meshkit` ≥ 2.0.0** (installed automatically as a dependency)
 - A running [Kubo](https://docs.ipfs.tech/install/) node with RPC API reachable (default: `http://127.0.0.1:5001`), **or** set `MESHKIT_LOCAL_NODE=true` to start/attach to Kubo automatically (requires `ipfs` on `PATH`)
 
 ## Quick start
@@ -31,7 +31,36 @@ Set environment variables in your MCP client config:
 | `MESHKIT_HEADERS` | — | Optional JSON object for RPC auth headers |
 | `MESHKIT_LOCAL_NODE` | `false` | Start or attach to a local Kubo daemon (`true`/`1`/`yes`) |
 
-> **PPT gated access:** Pay-per-op PPT transfers are supported in the `@ipfs-meshkit/meshkit` SDK via `gatedAccess` (requires an end-user wallet). The MCP stdio server does not collect PPT fees — use the SDK in your app when you need gated monetization.
+### Optional PPT gated access
+
+Set all three required variables to enable pay-per-operation fees. The MCP server signs transfers with its configured wallet, then Meshkit performs the requested upload, retrieve, or pin after the transaction confirms.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MESHKIT_PPT_PRIVATE_KEY` | — | Server wallet private key. Keep it in a secret store; it must not be exposed to MCP clients. |
+| `MESHKIT_PPT_RECIPIENT` | — | EVM address that receives fees. |
+| `MESHKIT_PPT_FEE_AMOUNT` | — | Positive fee in PPT base units, used when an operation-specific fee is unset. |
+| `MESHKIT_PPT_NETWORK` | `arbitrumOne` | `arbitrumOne` or `arbitrumSepolia`. |
+| `MESHKIT_PPT_RPC_URL` | Network preset | Optional HTTP(S) RPC URL override. |
+| `MESHKIT_PPT_FEE_UPLOAD` | `MESHKIT_PPT_FEE_AMOUNT` | Optional upload fee override in token base units. |
+| `MESHKIT_PPT_FEE_RETRIEVE` | `MESHKIT_PPT_FEE_AMOUNT` | Optional retrieve fee override in token base units. |
+| `MESHKIT_PPT_FEE_PIN` | `MESHKIT_PPT_FEE_AMOUNT` | Optional pin fee override in token base units. |
+
+Meshkit's Arbitrum One preset uses PPT `0x6f0f27926136e23c5e964c60fa79222b8c858d0e`; Arbitrum Sepolia uses `0x38c505EE3FDf02C0A041B08611aDB2F1d92DF410`. The server wallet must hold PPT and native gas currency on the selected network. The MCP server makes exact ERC-20 transfers; it does not approve allowances or perform token swaps.
+
+Set these variables in the environment inherited by the MCP host process. For local testing:
+
+```bash
+export MESHKIT_PPT_PRIVATE_KEY="${PPT_WALLET_PRIVATE_KEY}"
+export MESHKIT_PPT_RECIPIENT="0xYourFeeRecipient"
+export MESHKIT_PPT_FEE_AMOUNT="1000000000000000000"
+export MESHKIT_PPT_NETWORK="arbitrumOne"
+npx -y @ipfs-meshkit/mcp
+```
+
+Use a secret manager for deployed MCP hosts; do not put the private key in a checked-in MCP client configuration.
+
+Omit all `MESHKIT_PPT_*` settings to keep MCP operations free. Partial configuration is rejected at startup.
 
 ### Cursor
 
