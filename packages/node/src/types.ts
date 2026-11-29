@@ -44,6 +44,11 @@ export interface StartIPFSNodeOptions {
    * Kubo binary name or absolute path. Defaults to `ipfs`.
    */
   ipfsBinary?: string;
+
+  /**
+   * Replace Kubo's bootstrap peer list. Set to `[]` for an isolated local node.
+   */
+  bootstrapPeers?: string[];
 }
 
 export interface IPFSNodeHandle {

@@ -23,6 +23,8 @@ setupGracefulShutdown(localNode);
 
 `localNode: true` starts or attaches to Kubo on `127.0.0.1:5001` and uses `./.ipfs`. Install Kubo first; the `ipfs` binary must be on `PATH`.
 
+For an isolated local node, pass `bootstrapPeers: []` in the `localNode` options to clear Kubo's bootstrap peer list.
+
 ```typescript
 // Connect to remote nodes, with optional RPC headers and failover.
 const { meshkit } = await init({

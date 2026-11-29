@@ -69,6 +69,25 @@ function terminateChild(child: ChildProcess): Promise<void> {
   });
 }
 
+function waitForChildExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve(true);
+  }
+
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => finish(false), timeoutMs);
+    const onExit = () => finish(true);
+
+    function finish(exited: boolean): void {
+      clearTimeout(timeout);
+      child.removeListener('exit', onExit);
+      resolve(exited);
+    }
+
+    child.once('exit', onExit);
+  });
+}
+
 /**
  * Ensure a local Kubo daemon is running and return a handle to it.
  *
@@ -99,7 +118,15 @@ export async function startIPFSNode(
   }
 
   await assertIpfsBinary(ipfsBinary);
-  await ensureRepoConfigured(ipfsBinary, repo, host, port, gatewayPort, init);
+  await ensureRepoConfigured(
+    ipfsBinary,
+    repo,
+    host,
+    port,
+    gatewayPort,
+    init,
+    options.bootstrapPeers,
+  );
 
   const child = spawnKuboDaemon(ipfsBinary, { repo });
 
@@ -135,6 +162,9 @@ export async function startIPFSNode(
     async stop() {
       try {
         await shutdownKubo(apiUrl);
+        if (!(await waitForChildExit(child, 5_000))) {
+          await terminateChild(child);
+        }
       } catch {
         await terminateChild(child);
       }

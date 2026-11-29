@@ -30,6 +30,7 @@ const localNodeOptions = {
   host: TEST_HOST,
   port: TEST_PORT,
   gatewayPort: TEST_GATEWAY_PORT,
+  bootstrapPeers: [],
 } as const;
 
 describe.skipIf(!hasKubo())('IPNS integration', () => {
@@ -68,26 +69,40 @@ describe.skipIf(!hasKubo())('IPNS integration', () => {
         const published = await meshkit.publishName(cidV1, {
           key: KEY_NAME,
           ttl: IPNS_TTL_FAST,
+          allowOffline: true,
         });
         ipnsName = `/ipns/${published.name}`;
         expect(published.name).toBe(generatedKey.id);
 
         await waitForIpnsResolve(meshkit, ipnsName, cidV1);
-        const resolvedV1 = await meshkit.resolveName(ipnsName, { nocache: true });
+        const resolvedV1 = await meshkit.resolveName(ipnsName, {
+          nocache: true,
+          dhtTimeout: '2s',
+        });
         expect(extractCidFromPath(resolvedV1)).toBe(cidV1);
 
         payloadV2 = `ipns-test-v2-${Date.now()}`;
         cidV2 = await meshkit.upload(new TextEncoder().encode(payloadV2));
         await meshkit.pin(cidV2);
-        await meshkit.publishName(cidV2, { key: KEY_NAME, ttl: IPNS_TTL_FAST });
+        await meshkit.publishName(cidV2, {
+          key: KEY_NAME,
+          ttl: IPNS_TTL_FAST,
+          allowOffline: true,
+        });
 
         await waitForIpnsResolve(meshkit, ipnsName, cidV2);
-        const resolvedV2 = await meshkit.resolveName(ipnsName, { nocache: true });
+        const resolvedV2 = await meshkit.resolveName(ipnsName, {
+          nocache: true,
+          dhtTimeout: '2s',
+        });
         expect(extractCidFromPath(resolvedV2)).toBe(cidV2);
         expect(cidV2).not.toBe(cidV1);
 
         const retrieved = new TextDecoder().decode(
-          await meshkit.resolveAndRetrieve(ipnsName, { nocache: true }),
+          await meshkit.resolveAndRetrieve(ipnsName, {
+            nocache: true,
+            dhtTimeout: '2s',
+          }),
         );
         expect(retrieved).toBe(payloadV2);
 
@@ -115,7 +130,10 @@ describe.skipIf(!hasKubo())('IPNS integration', () => {
 
         await waitForIpnsResolve(meshkit, ipnsName, cidV2);
         const retrieved = new TextDecoder().decode(
-          await meshkit.resolveAndRetrieve(ipnsName, { nocache: true }),
+          await meshkit.resolveAndRetrieve(ipnsName, {
+            nocache: true,
+            dhtTimeout: '2s',
+          }),
         );
         expect(retrieved).toBe(payloadV2);
       } finally {

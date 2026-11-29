@@ -178,9 +178,12 @@ describe('createMeshkitClient', () => {
     });
 
     const client = createMeshkitClient({ apiUrl: 'http://127.0.0.1:5001' });
-    const result = await client.publishName('QmDoc', { key: 'docs' });
+    const result = await client.publishName('QmDoc', { key: 'docs', allowOffline: true });
 
-    expect(ipfs.name.publish).toHaveBeenCalledWith('/ipfs/QmDoc', { key: 'docs' });
+    expect(ipfs.name.publish).toHaveBeenCalledWith('/ipfs/QmDoc', {
+      key: 'docs',
+      allowOffline: true,
+    });
     expect(result).toEqual({ name: 'k51Test', value: '/ipfs/QmDoc' });
   });
 

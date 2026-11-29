@@ -92,21 +92,22 @@ export function registerStorageTools(
 ): void {
   server.tool(
     'ipfs_upload',
-    'Upload content to IPFS and return the CID. Optionally encrypt with AES-256-GCM.',
+    'Upload content to IPFS and return the CID. Optionally encrypt with AES-256-GCM. ' +
+      'If PPT gating is configured, the server wallet pays the upload fee first.',
     uploadShape,
     async (input) => runTool(ctx, handleUpload, input),
   );
 
   server.tool(
     'ipfs_retrieve',
-    'Retrieve content from IPFS by CID',
+    'Retrieve content from IPFS by CID. If PPT gating is configured, the server wallet pays the retrieve fee first.',
     retrieveSchema,
     async (input) => runTool(ctx, handleRetrieve, input),
   );
 
   server.tool(
     'ipfs_pin',
-    'Pin a CID on the connected IPFS node',
+    'Pin a CID on the connected IPFS node. If PPT gating is configured, the server wallet pays the pin fee first.',
     pinSchema,
     async (input) => runTool(ctx, handlePin, input),
   );

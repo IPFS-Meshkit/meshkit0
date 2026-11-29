@@ -3,11 +3,15 @@ import { init, setupGracefulShutdown } from '@ipfs-meshkit/meshkit';
 import pkg from '../package.json' with { type: 'json' };
 import { parseConfig } from './config.js';
 import { createContext } from './context.js';
+import { createGatedAccess } from './gated-access.js';
 import { logError, logInfo } from './logger.js';
 import { createServer } from './server.js';
 
 async function main(): Promise<void> {
   const config = parseConfig();
+  const gatedAccess = config.gatedAccess
+    ? createGatedAccess(config.gatedAccess)
+    : undefined;
 
   if (config.localNode) {
     logInfo('Local Kubo enabled — will start or attach to a daemon');
@@ -19,7 +23,12 @@ async function main(): Promise<void> {
     nodes: config.nodes,
     ...(config.localNode ? { localNode: true } : {}),
     ...(config.headers !== undefined ? { headers: config.headers } : {}),
+    ...(gatedAccess !== undefined ? { gatedAccess } : {}),
   });
+
+  if (config.gatedAccess !== undefined) {
+    logInfo(`PPT gated access enabled on ${config.gatedAccess.network}`);
+  }
 
   if (localNode !== undefined) {
     logInfo(
